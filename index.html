@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BolFactory — Hands-Free Voice Shop-Floor Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --ink: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #0f172a;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #dc2626;
+      --rose-soft: #fef2f2;
+      --rose-border: #fecaca;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --radius: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 65%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    @media (min-width: 540px) {
+      body { padding: 20px 12px; }
+      .app-shell {
+        border-radius: 28px;
+        min-height: calc(100vh - 40px);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .mic-dock { border-radius: 0 0 28px 28px; }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Header */
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 18px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; flex-shrink: 0;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 500; }
+
+    .status-group { display: flex; align-items: center; gap: 5px; }
+
+    .status-pill {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-pill.ai-on { background: rgba(79, 70, 229, 0.28); border-color: #818cf8; color: #e0e7ff; }
+    .status-pill.offline { background: rgba(217, 119, 6, 0.25); border-color: #fbbf24; color: #fef3c7; }
+    .status-pill.hf-on { background: rgba(16, 185, 129, 0.2); border-color: #34d399; color: #d1fae5; }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    .status-pill.offline .dot { background: #fbbf24; }
+
+    /* Tabs */
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 12px;
+      margin-top: 14px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none; border-radius: 9px; padding: 10px 8px;
+      font-family: inherit; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; background: transparent; color: #94a3b8;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+
+    .alert-pip { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+
+    main { padding: 16px 16px 128px; flex: 1; overflow-y: auto; }
+    .hidden { display: none !important; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .card-title { font-size: 0.9rem; font-weight: 800; color: var(--ink); margin: 0; }
+    .sub-text { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.45; }
+
+    /* Controls */
+    .control-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .date-badge { font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); }
+
+    .lang-pill-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .mini-toggle {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-family: inherit; font-size: 0.7rem; font-weight: 700;
+      padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .mini-toggle.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+    .shift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .shift-btn {
+      border: 1.5px solid var(--border); background: var(--surface);
+      color: var(--ink-secondary); border-radius: 11px; padding: 9px 6px;
+      font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .shift-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    /* Banners */
+    .banner {
+      padding: 12px 14px; border-radius: 12px; font-size: 0.81rem; font-weight: 600;
+      margin-bottom: 14px; line-height: 1.45; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .banner.warn { background: var(--amber-soft); color: #92400e; border: 1px solid var(--amber-border); }
+    .banner.danger { background: var(--rose-soft); color: #991b1b; border: 1px solid var(--rose-border); }
+
+    /* Active Voice Stage */
+    .stage-card { border: 2px solid var(--primary); box-shadow: var(--shadow-md); }
+
+    .voice-indicator {
+      display: flex; align-items: center; justify-content: center;
+      gap: 5px; height: 42px; margin: 12px 0;
+    }
+    .bar { width: 6px; height: 10px; border-radius: 99px; background: var(--emerald); transition: height 0.1s ease; }
+
+    .transcript-area {
+      width: 100%; background: var(--surface-soft); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 12px; font-family: inherit; font-size: 0.9rem;
+      line-height: 1.45; color: var(--ink); min-height: 62px; resize: vertical; margin-bottom: 12px;
+    }
+
+    .spoken-bubble {
+      background: var(--amber-soft); border-left: 4px solid var(--amber);
+      padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 800;
+      color: #78350f; margin-bottom: 10px; line-height: 1.4;
+    }
+
+    .qa-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .qa-bar-track { height: 6px; background: var(--surface-soft); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+    .qa-bar-fill { height: 100%; background: linear-gradient(90deg, #10b981, #059669); border-radius: 99px; transition: width 0.25s ease; }
+
+    .captured-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .captured-tag {
+      background: var(--emerald-soft); color: var(--emerald-dark);
+      border: 1px solid #a7f3d0; border-radius: 8px; padding: 3px 8px;
+      font-size: 0.72rem; font-weight: 700;
+    }
+
+    .qa-live-box {
+      background: var(--surface-soft); border: 1.5px solid var(--border);
+      border-radius: 11px; padding: 11px 13px; font-size: 0.84rem; font-weight: 700;
+      color: var(--ink-secondary); margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .qa-live-box.listening {
+      background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-dark);
+    }
+    .qa-live-box.speaking {
+      background: var(--indigo-soft); border-color: #818cf8; color: var(--indigo);
+    }
+
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--emerald);
+      flex-shrink: 0; animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .choice-chip {
+      border: 1.5px solid var(--border-strong); background: #fff; color: var(--ink);
+      border-radius: 999px; padding: 7px 13px; font-family: inherit;
+      font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .choice-chip:hover { border-color: var(--primary); background: var(--surface-soft); }
+
+    /* Form Fields */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.7rem; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .field input, .field select {
+      width: 100%; padding: 10px 11px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 0.9rem; font-weight: 700; color: var(--ink); background: #fff; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+    .field.uncertain input, .field.uncertain select { background: #fefce8; border-color: #eab308; }
+
+    .stepper { display: flex; align-items: center; gap: 4px; }
+    .step-btn {
+      width: 34px; height: 40px; border-radius: 9px;
+      border: 1.5px solid var(--border); background: var(--surface-soft);
+      font-size: 1rem; font-weight: 800; color: var(--ink); cursor: pointer; flex-shrink: 0;
+    }
+
+    .calc-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface-soft); border-radius: 11px;
+      padding: 10px 12px; font-size: 0.82rem; font-weight: 700; margin-bottom: 12px;
+    }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-height: 43px; border: none; border-radius: 11px;
+      font-family: inherit; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; padding: 10px 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-outline { background: #fff; color: var(--ink); border: 1.5px solid var(--border-strong); }
+    .btn-soft { background: var(--surface-soft); color: var(--ink); }
+
+    /* Instructions Card */
+    .guide-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .guide-title { font-size: 0.92rem; font-weight: 800; margin: 0 0 6px; color: var(--ink); }
+
+    .example-quote {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.81rem; color: var(--ink-secondary);
+      margin: 10px 0; line-height: 1.45;
+    }
+    .example-quote strong { color: var(--ink); display: block; margin-bottom: 3px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    .text-link-btn {
+      background: none; border: none; color: var(--indigo);
+      font-family: inherit; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; padding: 4px 0; text-decoration: underline;
+    }
+
+    /* Lists & Pills */
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 10px; }
+    .section-head h2 { margin: 0; font-size: 0.88rem; font-weight: 800; color: var(--ink); }
+
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+    .pill.green { background: var(--emerald-soft); color: var(--emerald-dark); }
+    .pill.amber { background: var(--amber-soft); color: var(--amber); }
+    .pill.red { background: var(--rose-soft); color: var(--rose); }
+    .pill.neutral { background: var(--surface-soft); color: var(--ink-secondary); }
+
+    .entry-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px; margin-bottom: 10px;
+      box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+    }
+    .entry-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--emerald); }
+    .entry-card.amber::before { background: var(--amber); }
+    .entry-card.red::before { background: var(--rose); }
+
+    .entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .entry-title { font-size: 0.92rem; font-weight: 800; }
+    .entry-meta { font-size: 0.8rem; color: var(--ink-secondary); line-height: 1.5; }
+    .entry-meta strong { color: var(--ink); }
+    .entry-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--surface-soft);
+      font-size: 0.76rem; color: var(--ink-muted);
+    }
+    .delete-link { border: none; background: none; color: var(--ink-muted); font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .delete-link:hover { color: var(--rose); }
+
+    /* Owner Executive Hero */
+    .hero-summary {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc; border-radius: 18px; padding: 18px;
+      margin-bottom: 14px; box-shadow: var(--shadow-md);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .hero-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; font-weight: 700; }
+    .hero-loss { font-size: 1.95rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 3px; color: #ffffff; }
+    .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .hero-stat-val { font-size: 1.02rem; font-weight: 800; margin-top: 2px; }
+
+    /* Machine Breakdown */
+    .machine-row { padding: 11px 0; border-bottom: 1px solid var(--surface-soft); }
+    .machine-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .machine-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.86rem; }
+    .progress-track { height: 7px; background: var(--surface-soft); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+    .progress-fill { height: 100%; border-radius: 99px; background: var(--emerald); }
+    .progress-fill.amber { background: var(--amber); }
+    .progress-fill.red { background: var(--rose); }
+    .machine-row-sub { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--ink-muted); }
+
+    .brief-script {
+      background: var(--surface-soft); border-radius: 11px;
+      padding: 11px 12px; font-size: 0.82rem; color: var(--ink-secondary);
+      line-height: 1.5; margin: 10px 0 12px;
+    }
+
+    /* Switch */
+    .switch-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--surface-soft);
+    }
+    .switch-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 999px; transition: 0.2s; }
+    .slider::before {
+      content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background: white; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--emerald); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Lock Screen */
+    .lock-screen {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 28px 20px; text-align: center;
+      box-shadow: var(--shadow-md); margin-top: 16px;
+    }
+    .lock-icon-circle {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: var(--indigo-soft); color: var(--indigo);
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+    }
+
+    /* Bottom Mic Dock */
+    .mic-dock {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 460px;
+      background: rgba(248, 250, 252, 0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 12px 16px 18px; z-index: 40;
+    }
+    .mic-main-btn {
+      width: 100%; min-height: 58px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff; font-family: inherit; font-size: 1rem; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      gap: 10px; box-shadow: 0 10px 24px rgba(5, 150, 105, 0.32); transition: all 0.2s;
+    }
+    .mic-main-btn.recording {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      box-shadow: 0 10px 24px rgba(220, 38, 38, 0.35);
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      z-index: 80; white-space: nowrap;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--surface-soft); }
+    th { font-size: 0.7rem; text-transform: uppercase; color: var(--ink-muted); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </div>
+          <div>
+            <h1>BolFactory</h1>
+            <span>Hands-Free Shop-Floor Voice</span>
+          </div>
+        </div>
+
+        <div class="status-group">
+          <button id="handsFreeBtn" class="status-pill hf-on" title="Auto-listen after every question">
+            <span id="handsFreeText">Auto-Mic ON</span>
+          </button>
+          <button id="aiBadgeBtn" class="status-pill" title="Configure Gemini AI Audio in Owner tab">
+            <span id="aiBadgeText">Local</span>
+          </button>
+          <button id="netBtn" class="status-pill" title="Toggle offline sync simulation">
+            <span class="dot"></span><span id="netText">Online</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="segmented-tabs">
+        <button id="tabSupervisor" class="tab-btn active">Supervisor / सुपरवाइज़र</button>
+        <button id="tabOwner" class="tab-btn">
+          <span id="ownerLockIcon" class="hidden">🔒</span>
+          Owner / मालिक
+          <span id="ownerAlertPip" class="alert-pip hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <main>
+      <!-- ==================== SUPERVISOR TAB ==================== -->
+      <section id="viewSupervisor">
+        <div id="fileProtocolWarn" class="banner danger hidden">
+          ⚠️ You opened this as a local file (file://). Chrome asks for mic permission every time on local files—open your live HTTPS Netlify link for one-time permission!
+        </div>
+        <div id="voiceNotice" class="banner warn hidden"></div>
+
+        <!-- Shift (Auto-selected by time) & Recognition Language -->
+        <div class="card">
+          <div class="control-row">
+            <span class="date-badge" id="todayDate"></span>
+            <div class="lang-pill-group" title="Switch built-in recognition language">
+              <button class="mini-toggle active" id="recHiBtn">Hindi (hi-IN)</button>
+              <button class="mini-toggle" id="recEnBtn">Hinglish (en-IN)</button>
+            </div>
+          </div>
+          <div class="shift-grid">
+            <button class="shift-btn" data-shift="Morning">Morning • सुबह</button>
+            <button class="shift-btn" data-shift="Evening">Evening • शाम</button>
+            <button class="shift-btn" data-shift="Night">Night • रात</button>
+          </div>
+        </div>
+
+        <!-- ACTIVE HANDS-FREE VOICE STAGE -->
+        <div id="stageCard" class="card stage-card hidden">
+          <!-- State: Listening (Full Sentence) -->
+          <div id="panelListening" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong id="listeningTitle" style="font-size:0.94rem;">Listening... बोलिए</strong>
+              <span id="engineTag" class="pill green">Auto-Stop Active</span>
+            </div>
+            <div class="voice-indicator" id="waveform">
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div>
+            </div>
+            <textarea id="liveTranscript" class="transcript-area" placeholder="Speak naturally — stops automatically 2.5s after you pause..."></textarea>
+            <div class="btn-row">
+              <button class="btn btn-emerald" id="finishSpeakBtn">Done Now</button>
+              <button class="btn btn-outline" id="cancelSpeakBtn">Cancel</button>
+            </div>
+          </div>
+
+          <!-- State: Guided 1-by-1 Hands-Free Voice Interview -->
+          <div id="panelClarifying" class="hidden">
+            <div class="qa-header">
+              <span id="clarifyStepBadge" class="pill green">Hands-Free Q&A • Step 1 of 6</span>
+              <button id="clarifyManualBtn" class="text-link-btn" style="font-size:0.74rem;">Manual Form</button>
+            </div>
+            <div class="qa-bar-track">
+              <div id="clarifyProgressFill" class="qa-bar-fill" style="width:16%;"></div>
+            </div>
+
+            <div id="capturedSummary" class="captured-summary"></div>
+            <div class="spoken-bubble" id="clarifyQuestion"></div>
+
+            <!-- Live Hands-Free Indicator -->
+            <div id="clarifyLiveBox" class="qa-live-box">
+              <span id="clarifyLiveText">Speaking question...</span>
+              <span id="clarifyLiveDot" class="live-dot hidden"></span>
+            </div>
+
+            <div class="sub-text" style="margin-bottom:6px;">Just speak your answer — or say "Back", "Repeat", "Cancel" (tap fallback below):</div>
+            <div class="chip-wrap" id="clarifyChips"></div>
+
+            <div class="btn-row">
+              <button class="btn btn-emerald" id="clarifyMicBtn">🎙️ Listen Again</button>
+              <button class="btn btn-soft" id="clarifyBackBtn">← Back</button>
+              <button class="btn btn-outline" id="clarifyCancelBtn">Cancel</button>
+            </div>
+          </div>
+
+          <!-- State: Confirming (Auto-Listens for "Haan" / Fix / "Cancel") -->
+          <div id="panelConfirming" class="hidden">
+            <div class="spoken-bubble" id="confirmReadback"></div>
+            <div id="confirmLiveBox" class="qa-live-box">
+              <span id="confirmLiveText">Reading back... auto-listening next for "Haan", fix, or "Cancel"</span>
+              <span id="confirmLiveDot" class="live-dot hidden"></span>
+            </div>
+            <div id="heardLine" class="sub-text" style="margin-bottom:10px; font-style:italic;"></div>
+            <div id="uncertainBanner" class="banner warn hidden" style="margin-bottom:10px;">
+              Yellow fields had low confidence—please verify before saving.
+            </div>
+
+            <div class="form-grid">
+              <div class="field" id="wrapShift">
+                <label>Shift / शिफ्ट</label>
+                <select id="fShift">
+                  <option value="Morning">Morning</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Night">Night</option>
+                </select>
+              </div>
+              <div class="field" id="wrapMachine">
+                <label>Machine / मशीन</label>
+                <input id="fMachine" type="text" placeholder="Machine 2" />
+              </div>
+              <div class="field" id="wrapItem">
+                <label>Item / माल</label>
+                <input id="fItem" type="text" placeholder="Sole" />
+              </div>
+              <div class="field" id="wrapOutput">
+                <label>Output (Jodi)</label>
+                <div class="stepper">
+                  <button class="step-btn" type="button" data-step="fOutput" data-delta="-10">-</button>
+                  <input id="fOutput" type="number" min="0" />
+                  <button class="step-btn" type="button" data-step="fOutput" data-delta="10">+</button>
+                </div>
+              </div>
+              <div class="field" id="wrapReject">
+                <label>Rejected Qty</label>
+                <div class="stepper">
+                  <button class="step-btn" type="button" data-step="fReject" data-delta="-1">-</button>
+                  <input id="fReject" type="number" min="0" />
+                  <button class="step-btn" type="button" data-step="fReject" data-delta="1">+</button>
+                </div>
+              </div>
+              <div class="field" id="wrapRejectUnit">
+                <label>Reject Unit</label>
+                <select id="fRejectUnit">
+                  <option value="piece">Pieces (2 = 1 jodi)</option>
+                  <option value="jodi">Jodi (Pairs)</option>
+                </select>
+              </div>
+              <div class="field" id="wrapScrap">
+                <label>Scrap (kg)</label>
+                <div class="stepper">
+                  <button class="step-btn" type="button" data-step="fScrap" data-delta="-0.5">-</button>
+                  <input id="fScrap" type="number" step="0.5" min="0" />
+                  <button class="step-btn" type="button" data-step="fScrap" data-delta="0.5">+</button>
+                </div>
+              </div>
+              <div class="field" id="wrapReason">
+                <label>Defect Reason</label>
+                <input id="fReason" type="text" placeholder="None" />
+              </div>
+            </div>
+
+            <div class="calc-bar" id="calcBar"></div>
+
+            <div class="btn-row">
+              <button class="btn btn-emerald" id="saveEntryBtn">✅ Save</button>
+              <button class="btn btn-primary" id="voiceConfirmBtn">🎙️ Speak Fix</button>
+              <button class="btn btn-rose" id="cancelConfirmBtn">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLEAN VOICE GUIDE -->
+        <div id="instructionsBox" class="guide-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <h3 class="guide-title">1-Tap Hands-Free Voice Flow</h3>
+            <button id="toggleTypeBoxBtn" class="text-link-btn">Test without mic</button>
+          </div>
+          <p class="sub-text" style="margin:0 0 8px;">
+            Tap the green button <strong>once</strong>. Speak a full update—or let BolFactory interview you hands-free step by step and auto-save when you say <strong>"Haan"</strong>.
+          </p>
+          <div class="example-quote">
+            <strong>Try saying aloud</strong>
+            "Machine 2 par 200 jodi sole bane, 14 piece reject pasting se, aur 4 kilo scrap."<br/>
+            <span style="font-size:0.75rem; color:var(--ink-muted);">Voice shortcuts: "Owner report" • "Last entry delete" • "Guided mode"</span>
+          </div>
+          <button id="startGuidedBtn" class="btn btn-outline" style="width:100%; min-height:40px; font-size:0.82rem;">
+            🗣️ Start Hands-Free 1-by-1 Voice Q&A
+          </button>
+
+          <!-- Collapsible No-Mic Tester -->
+          <div id="noMicTester" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <input id="typedPhraseInput" type="text" placeholder="Type full or partial Hinglish phrase..." style="flex:1; padding:9px 11px; border:1.5px solid var(--border); border-radius:9px; font-family:inherit; font-size:0.82rem;" />
+              <button id="parseTypedBtn" class="btn btn-primary" style="flex:0 0 auto; min-height:38px; padding:6px 14px; font-size:0.8rem;">Parse</button>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="text-link-btn" id="sampleCompleteBtn">Test complete sentence</button>
+              <button class="text-link-btn" id="samplePartialBtn">Test partial hear (1-by-1 Q&A)</button>
+              <button class="text-link-btn" id="sampleNoiseBtn" style="color:var(--rose);">Test noise fallback</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OFFLINE QUEUE -->
+        <div id="pendingSection" class="hidden">
+          <div class="section-head">
+            <h2>Pending Sync (Offline)</h2>
+            <span id="pendingCount" class="pill amber">0</span>
+          </div>
+          <div id="pendingList"></div>
+        </div>
+
+        <!-- TODAY'S LOGGED ENTRIES -->
+        <div class="section-head">
+          <h2>Today's Production Logs</h2>
+          <span id="entryCountPill" class="pill neutral">0 logs</span>
+        </div>
+        <div id="entriesList"></div>
+      </section>
+
+      <!-- ==================== OWNER TAB ==================== -->
+      <section id="viewOwner" class="hidden">
+        <div id="ownerLockGate" class="lock-screen hidden">
+          <div class="lock-icon-circle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <h3 style="margin:0 0 6px; font-size:1.05rem;">Owner Dashboard Locked</h3>
+          <p class="sub-text" style="margin:0 0 16px;">Enter your owner password to view rupee losses, machine reports, and settings.</p>
+          <input id="unlockInput" type="password" placeholder="Enter password / PIN" style="width:100%; max-width:260px; padding:11px 14px; border:1.5px solid var(--border-strong); border-radius:11px; font-size:0.95rem; text-align:center; margin-bottom:12px;" />
+          <div id="unlockError" class="sub-text hidden" style="color:var(--rose); font-weight:700; margin-bottom:10px;">Incorrect password. Try again.</div>
+          <div>
+            <button id="unlockBtn" class="btn btn-primary" style="width:100%; max-width:260px;">Unlock Owner View</button>
+          </div>
+        </div>
+
+        <div id="ownerContent">
+          <div id="ownerRedBanner" class="banner danger hidden"></div>
+
+          <div class="hero-summary">
+            <div class="hero-top">
+              <div>
+                <div class="hero-label">Estimated Daily Loss</div>
+                <div class="hero-loss" id="kpiLoss">₹0</div>
+              </div>
+              <button id="lockNowBtn" class="status-pill hidden" style="background:rgba(255,255,255,0.12);">🔒 Lock</button>
+            </div>
+            <div class="hero-grid">
+              <div>
+                <div class="hero-label">Output</div>
+                <div class="hero-stat-val" id="kpiProd">0 jodi</div>
+              </div>
+              <div>
+                <div class="hero-label">Rejection</div>
+                <div class="hero-stat-val" id="kpiRej">0.0%</div>
+              </div>
+              <div>
+                <div class="hero-label">Scrap</div>
+                <div class="hero-stat-val" id="kpiScrap">0 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice-First Owner Assistant -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🎙️ Owner Voice Assistant</h3>
+              <div class="lang-pill-group">
+                <button class="mini-toggle active" id="briefHiBtn">हिन्दी</button>
+                <button class="mini-toggle" id="briefEnBtn">English</button>
+              </div>
+            </div>
+            <div id="briefScript" class="brief-script"></div>
+            <div id="ownerVoiceAnswer" class="banner warn hidden" style="margin-bottom:10px;"></div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-emerald" id="playBriefBtn">▶ Evening Brief</button>
+              <button class="btn btn-primary" id="ownerVoiceAskBtn">🎙️ Ask a Question</button>
+            </div>
+            <div class="sub-text" style="margin-bottom:10px;">Ask aloud: <em>"Total loss kitna hai?"</em>, <em>"Sabse kharab machine kaunsi hai?"</em>, or <em>"Total production?"</em></div>
+            <div class="btn-row">
+              <button class="btn btn-outline" id="whatsappBtn">WhatsApp Report</button>
+              <button class="btn btn-outline" id="exportCsvBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Machine-Wise Breakdown</h3>
+              <span class="sub-text">Alert threshold: &gt;5%</span>
+            </div>
+            <div id="machineBreakdown"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Shift-Wise Summary</h3>
+            </div>
+            <div id="shiftTableWrap"></div>
+          </div>
+
+          <!-- Owner Settings -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Owner Settings & Controls</h3>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-size:0.86rem; font-weight:700;">Owner Password Lock</div>
+                <div class="sub-text" id="lockStatusText">Off — anyone can switch between Supervisor and Owner.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="ownerLockToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div id="passwordSetupBox" class="hidden" style="padding:12px 0; border-bottom:1px solid var(--surface-soft);">
+              <div class="field" style="margin-bottom:8px;">
+                <label>Set Owner Password / PIN</label>
+                <input id="newPasswordInput" type="password" placeholder="e.g., 1234" />
+              </div>
+              <div class="btn-row">
+                <button id="savePasswordBtn" class="btn btn-primary" style="min-height:38px;">Enable Password Lock</button>
+                <button id="cancelPasswordBtn" class="btn btn-outline" style="min-height:38px;">Cancel</button>
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-size:0.86rem; font-weight:700;">AI Audio Recognition (Gemini 2.5 Flash)</div>
+                <div class="sub-text" id="aiStatusText">Using built-in browser voice (no key needed).</div>
+              </div>
+              <button id="toggleAiConfigBtn" class="btn btn-soft" style="flex:0 0 auto; min-height:34px; padding:6px 12px; font-size:0.76rem;">Configure</button>
+            </div>
+
+            <div id="aiConfigBox" class="hidden" style="padding:12px 0; border-bottom:1px solid var(--surface-soft);">
+              <div class="field" style="margin-bottom:8px;">
+                <label>Free Gemini API Key (Stored only on this device)</label>
+                <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." />
+              </div>
+              <div class="sub-text" style="margin-bottom:8px;">
+                Get a free key at <strong>aistudio.google.com/apikey</strong>. Sends your real voice audio straight to Gemini with automatic silence stop.
+              </div>
+              <div class="btn-row">
+                <button id="saveAiKeyBtn" class="btn btn-primary" style="min-height:38px;">Save AI Key</button>
+                <button id="clearAiKeyBtn" class="btn btn-outline" style="min-height:38px;">Use Built-In Voice</button>
+              </div>
+            </div>
+
+            <div style="padding-top:12px;">
+              <div style="font-size:0.86rem; font-weight:700; margin-bottom:8px;">Cost Rates for Loss Calculation</div>
+              <div class="form-grid" style="margin-bottom:8px;">
+                <div class="field">
+                  <label>₹ / Rejected Pair</label>
+                  <input id="ratePairInput" type="number" min="1" value="80" />
+                </div>
+                <div class="field">
+                  <label>₹ / kg Scrap</label>
+                  <input id="rateScrapInput" type="number" min="1" value="120" />
+                </div>
+              </div>
+              <div class="btn-row">
+                <button id="saveRatesBtn" class="btn btn-primary" style="min-height:38px;">Update Rates</button>
+                <button id="clearAllLogsBtn" class="btn btn-outline" style="min-height:38px; color:var(--rose);">Clear All Logs</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PINNED BOTTOM MIC DOCK -->
+    <div class="mic-dock" id="micDock">
+      <button id="mainMicBtn" class="mic-main-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+        </svg>
+        <span id="micBtnLabel">Tap Once to Start Voice Log</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const KEYS = {
+        entries: "bolfactory_v2_entries",
+        rates: "bolfactory_v2_rates",
+        pending: "bolfactory_v2_pending",
+        lock: "bolfactory_v2_owner_lock",
+        geminiKey: "bolfactory_v2_gemini_key"
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) { return fallback; }
+      }
+
+      // Auto-select shift from current IST hour
+      function detectCurrentShift() {
+        const hr = new Date().getHours();
+        if (hr >= 6 && hr < 14) return "Morning";
+        if (hr >= 14 && hr < 22) return "Evening";
+        return "Night";
+      }
+
+      // State
+      let entries = loadJSON(KEYS.entries, []);
+      let rates = loadJSON(KEYS.rates, { pairRate: 80, scrapRate: 120 });
+      let pendingQueue = loadJSON(KEYS.pending, []);
+      let ownerLock = loadJSON(KEYS.lock, { enabled: false, password: "" });
+      let geminiKey = localStorage.getItem(KEYS.geminiKey) || "";
+      let ownerUnlockedThisSession = false;
+
+      let activeShift = detectCurrentShift();
+      let recLang = "hi-IN";
+      let briefLang = "hi";
+      let handsFreeAutoListen = true; // Auto-listen after every question & readback
+      let uiState = "Idle"; // Idle | Listening | Clarifying | Confirming
+      let listenMode = "log"; // log | clarify | confirm | ownerAsk
+      let simulatedOffline = !navigator.onLine;
+      let lastQuestionSpoken = "";
+      let flowToken = 0; // Prevents stale callbacks from triggering mic after cancel/manual tap
+      let consecutiveSilentRetries = 0;
+
+      let currentDraft = null;
+      let currentClarifyType = null;
+      let stepHistory = []; // Supports "Back" / "Pichhla" voice command
+
+      // Persistent mic stream so Chrome does NOT re-ask permission mid-session!
+      let persistentMicStream = null;
+      let recognition = null;
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let audioCtx = null;
+      let vadInterval = null;
+      let waveTimer = null;
+      let silenceTimer = null;
+      let finalTranscriptAccum = "";
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(KEYS.entries, JSON.stringify(entries));
+          localStorage.setItem(KEYS.rates, JSON.stringify(rates));
+          localStorage.setItem(KEYS.pending, JSON.stringify(pendingQueue));
+          localStorage.setItem(KEYS.lock, JSON.stringify(ownerLock));
+          if (geminiKey) localStorage.setItem(KEYS.geminiKey, geminiKey);
+          else localStorage.removeItem(KEYS.geminiKey);
+        } catch (e) {}
+      }
+
+      function esc(str) {
+        return String(str ?? "").replace(/[&<>"']/g, (m) => (
+          { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]
+        ));
+      }
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add("hidden"), 2300);
+      }
+
+      function showNotice(msg) {
+        const el = $("voiceNotice");
+        if (!msg) { el.classList.add("hidden"); return; }
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+
+      // Reliable Speech Synthesis with watchdog + anti-echo delay before auto-listening
+      function speakThen(text, lang = "hi-IN", onFinished = null) {
+        const myToken = flowToken;
+        const finishOnce = (() => {
+          let fired = false;
+          return () => {
+            if (fired || myToken !== flowToken) return;
+            fired = true;
+            if (onFinished) setTimeout(() => { if (myToken === flowToken) onFinished(); }, 350);
+          };
+        })();
+
+        if (!("speechSynthesis" in window)) {
+          finishOnce();
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
+          u.rate = 1.02;
+          const voices = window.speechSynthesis.getVoices();
+          const match = voices.find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+          if (match) u.voice = match;
+          u.onend = finishOnce;
+          u.onerror = finishOnce;
+          window.speechSynthesis.speak(u);
+          // Watchdog in case Chrome's speechSynthesis.onend silently stalls
+          const maxWait = Math.max(2400, Math.min(9000, text.length * 80 + 1200));
+          setTimeout(finishOnce, maxWait);
+        } catch (e) {
+          finishOnce();
+        }
+      }
+
+      // Acquire mic stream ONCE per session and reuse across all questions
+      async function ensurePersistentMicStream() {
+        if (persistentMicStream && persistentMicStream.active) return persistentMicStream;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+        persistentMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        return persistentMicStream;
+      }
+
+      function releasePersistentMicStream() {
+        if (persistentMicStream) {
+          persistentMicStream.getTracks().forEach((t) => t.stop());
+          persistentMicStream = null;
+        }
+      }
+
+      function calcMetrics(e) {
+        const output = Math.max(0, Number(e.outputJodi) || 0);
+        const rejQty = Math.max(0, Number(e.rejectQty) || 0);
+        const rejectedPairs = e.rejectUnit === "jodi" ? rejQty : rejQty / 2;
+        const rejectPct = output > 0 ? (rejectedPairs / output) * 100 : 0;
+        const scrap = Math.max(0, Number(e.scrapKg) || 0);
+        const loss = Math.round(rejectedPairs * rates.pairRate + scrap * rates.scrapRate);
+        const severity = rejectPct > 5 ? "red" : rejectPct >= 3 ? "amber" : "green";
+        return { output, rejQty, rejectedPairs, rejectPct, scrap, loss, severity };
+      }
+
+      function createEmptyDraft(rawTranscript = "") {
+        return {
+          rawTranscript,
+          shift: activeShift,
+          machine: "",
+          item: "Sole",
+          outputJodi: null,
+          outputCaptured: false,
+          rejectQty: 0,
+          rejectCaptured: false,
+          rejectUnit: "piece",
+          rejectUnitUnclear: false,
+          defectReason: "",
+          scrapKg: 0,
+          scrapCaptured: false,
+          uncertainFields: []
+        };
+      }
+
+      // ==================== NORMALIZER & PARSER ====================
+      function normalizeHindiAndNumbers(raw) {
+        let t = " " + String(raw || "").toLowerCase().replace(/[,।|?]/g, " ") + " ";
+        const dd = { "०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9" };
+        t = t.replace(/[०-९]/g, (c) => dd[c]);
+
+        const phonetic = [
+          [/\b(jode|jori|jodiya|pairs?|pears?|जोड़ी|जोड़ी|जोड़े|जोड़|पेयर)\b/g, " jodi "],
+          [/\b(pieces?|peace|pcs|pc|पीस|पीसेस|पीसीएस|टुकड़े)\b/g, " piece "],
+          [/\b(kilograms?|kilos?|kgs?|किलो|किग्रा|केजी)\b/g, " kg "],
+          [/\b(machines?|machin|masheen|मशीन|मशीनें|लाइन)\b/g, " machine "],
+          [/\b(rejected|rejects?|rejection|kharab|kharaab|damage|damaged|defects?|defective|रिजेक्ट|रिजेक्टेड|खराब|डिफेक्ट|डैमेज|टूटे|टूटा)\b/g, " reject "],
+          [/\b(scraps?|crap|wastage|waste|west|kachra|rubber|rabar|स्क्रैप|वेस्ट|कचरा|रबर|रबड़|वेस्टेज)\b/g, " scrap "],
+          [/\b(pasting|besting|testing|pesting|chipak|glue|पेस्टिंग|चिपक|ग्लू|चिपकाने)\b/g, " pasting "]
+        ];
+        for (const [re, rep] of phonetic) t = t.replace(re, rep);
+
+        const numWords = [
+          [/\b(paanch sau|panch sau|five hundred|पांच सौ|पाँच सौ)\b/g, "500"],
+          [/\b(chaar sau|char sau|four hundred|चार सौ)\b/g, "400"],
+          [/\b(teen sau|three hundred|तीन सौ)\b/g, "300"],
+          [/\b(dhai sau|ढाई सौ)\b/g, "250"],
+          [/\b(do sau|two hundred|दो सौ)\b/g, "200"],
+          [/\b(dedh sau|डेढ़ सौ|डेढ़ सौ)\b/g, "150"],
+          [/\b(ek sau|one hundred|sau|hundred|सौ)\b/g, "100"],
+          [/\b(saadhe paanch|sadhe paanch|साढ़े पांच|साढ़े पांच)\b/g, "5.5"],
+          [/\b(saadhe chaar|sadhe chaar|saadhe char|साढ़े चार|साढ़े चार)\b/g, "4.5"],
+          [/\b(saadhe teen|sadhe teen|साढ़े तीन|साढ़े तीन)\b/g, "3.5"],
+          [/\b(saadhe do|dhai|ढाई)\b/g, "2.5"],
+          [/\b(dedh|डेढ़|डेढ़)\b/g, "1.5"],
+          [/\b(aadha|adha|half|आधा)\b/g, "0.5"],
+          [/\b(assi|asssi|eighty|अस्सी)\b/g, "80"],
+          [/\b(sattar|seventy|सत्तर)\b/g, "70"],
+          [/\b(saath|sixty|साठ)\b/g, "60"],
+          [/\b(pachaas|pachas|fifty|पचास)\b/g, "50"],
+          [/\b(chaalis|chalis|forty|चालीस)\b/g, "40"],
+          [/\b(tees|thirty|तीस)\b/g, "30"],
+          [/\b(pachis|pachees|twenty five|पच्चीस)\b/g, "25"],
+          [/\b(bees|twenty|बीस)\b/g, "20"],
+          [/\b(atharah|eighteen|अठारह)\b/g, "18"],
+          [/\b(solah|sixteen|सोलह)\b/g, "16"],
+          [/\b(pandrah|fifteen|पंद्रह)\b/g, "15"],
+          [/\b(chaudah|chauda|fourteen|चौदह)\b/g, "14"],
+          [/\b(terah|thirteen|तेरह)\b/g, "13"],
+          [/\b(barah|baarah|twelve|बारह)\b/g, "12"],
+          [/\b(gyarah|eleven|ग्यारह)\b/g, "11"],
+          [/\b(das|ten|दस)\b/g, "10"],
+          [/\b(nau|nine|नौ)\b/g, "9"],
+          [/\b(aath|eight|आठ)\b/g, "8"],
+          [/\b(saat|सात|seven)\b/g, "7"],
+          [/\b(chhe|che|six|छह|छे)\b/g, "6"],
+          [/\b(paanch|panch|five|पांच|पाँच)\b/g, "5"],
+          [/\b(chaar|char|four|चार)\b/g, "4"],
+          [/\b(teen|three|तीन)\b/g, "3"],
+          [/\b(do|two|दो)\b/g, "2"],
+          [/\b(ek|one|एक)\b/g, "1"],
+          [/\b(zero|shunya|जीरो|शून्य)\b/g, "0"]
+        ];
+        for (const [re, rep] of numWords) t = t.replace(re, rep);
+        return t.replace(/\s+/g, " ").trim();
+      }
+
+      function detectReason(normText) {
+        const reasons = [
+          { re: /pasting/, label: "Pasting defect" },
+          { re: /(colour|color|fade|रंग|कलर)/, label: "Colour fade" },
+          { re: /(crack|क्रैक|toot|फट|phat)/, label: "Sole crack" },
+          { re: /(stitch|silai|सिलाई)/, label: "Stitching loose" },
+          { re: /(mould|mold|मोल्ड|shape)/, label: "Mould defect" },
+          { re: /(cut|cutting|trim|कटिंग|ट्रिम)/, label: "Edge trimming" },
+          { re: /(finish|stain|दाग|फिनिश)/, label: "Finishing mark" }
+        ];
+        for (const r of reasons) { if (r.re.test(normText)) return r.label; }
+        return "";
+      }
+
+      function isZeroResponse(normText) {
+        return /\b(0|no|none|nil|nahi|nahin|koi nahi|kuch nahi|bilkul nahi|नहीं|कोई नहीं|कुछ नहीं)\b/.test(normText);
+      }
+
+      function parseLocally(rawText) {
+        const text = normalizeHindiAndNumbers(rawText);
+        const draft = createEmptyDraft(rawText);
+
+        if (/(subah|morning|सुबह|मॉर्निंग)/.test(text)) draft.shift = "Morning";
+        else if (/(shaam|sham|evening|शाम|इवनिंग)/.test(text)) draft.shift = "Evening";
+        else if (/(raat|rat|night|रात|नाइट)/.test(text)) draft.shift = "Night";
+
+        const m1 = text.match(/machine\s*(?:number|no\.?|नंबर)?\s*(\d+)/);
+        const m2 = text.match(/(\d+)\s*(?:number|no\.?|नंबर)?\s*machine/);
+        if (m1) draft.machine = "Machine " + m1[1];
+        else if (m2) draft.machine = "Machine " + m2[1];
+
+        if (/(upper|अपर)/.test(text)) draft.item = "Upper";
+        else if (/(chappal|चप्पल|slipper)/.test(text)) draft.item = "Chappal";
+        else if (/(shoe|shoes|जूता|जूते)/.test(text)) draft.item = "Shoe";
+        else draft.item = "Sole";
+
+        const out1 = text.match(/(\d+(?:\.\d+)?)\s*jodi(?!\s*reject)/);
+        const out2 = text.match(/(?:output|production|bane|बने|तैयार)\s*(?:hue|hua|hai|हुए|हुआ)?\s*(\d+(?:\.\d+)?)/);
+        const out3 = text.match(/(\d+(?:\.\d+)?)\s*(?:sole|chappal|shoe|upper)\s*(?:bane|बने|तैयार|nikle|निकले)/);
+        if (out1) { draft.outputJodi = parseFloat(out1[1]); draft.outputCaptured = true; }
+        else if (out2) { draft.outputJodi = parseFloat(out2[1]); draft.outputCaptured = true; }
+        else if (out3) { draft.outputJodi = parseFloat(out3[1]); draft.outputCaptured = true; }
+
+        const rBeforeExplicit = text.match(/(\d+(?:\.\d+)?)\s*(piece|jodi)\s*(?:sole\s*)?reject/);
+        const rAfterExplicit = text.match(/reject\s*(?:hue|hua|hai|ho gaye|हुए|हुआ|हैं)?\s*(\d+(?:\.\d+)?)\s*(piece|jodi)/);
+        const rBeforeBare = text.match(/(\d+(?:\.\d+)?)\s*reject/);
+        const rAfterBare = text.match(/reject\s*(?:hue|hua|hai|ho gaye|हुए|हुआ|हैं)?\s*(\d+(?:\.\d+)?)/);
+        const rZero = text.match(/(?:0|no|nahi|koi nahi|नहीं)\s*reject|reject\s*(?:0|nahi|नहीं)/);
+
+        if (rBeforeExplicit) {
+          draft.rejectQty = parseFloat(rBeforeExplicit[1]);
+          draft.rejectUnit = rBeforeExplicit[2] === "jodi" ? "jodi" : "piece";
+          draft.rejectCaptured = true;
+        } else if (rAfterExplicit) {
+          draft.rejectQty = parseFloat(rAfterExplicit[1]);
+          draft.rejectUnit = rAfterExplicit[2] === "jodi" ? "jodi" : "piece";
+          draft.rejectCaptured = true;
+        } else if (rBeforeBare) {
+          draft.rejectQty = parseFloat(rBeforeBare[1]);
+          draft.rejectCaptured = true;
+          if (draft.rejectQty > 0) draft.rejectUnitUnclear = true;
+        } else if (rAfterBare) {
+          draft.rejectQty = parseFloat(rAfterBare[1]);
+          draft.rejectCaptured = true;
+          if (draft.rejectQty > 0) draft.rejectUnitUnclear = true;
+        } else if (rZero) {
+          draft.rejectQty = 0; draft.rejectCaptured = true; draft.defectReason = "None";
+        }
+
+        const s1 = text.match(/(\d+(?:\.\d+)?)\s*kg(?:\s*scrap)?/);
+        const s2 = text.match(/scrap\s*(?:hua|gaya|nikla|hai|हुआ|गया|निकला)?\s*(\d+(?:\.\d+)?)(?:\s*kg)?/);
+        const sZero = text.match(/(?:0|no|nahi|kuch nahi|नहीं)\s*scrap|scrap\s*(?:0|nahi|नहीं)/);
+
+        if (s1) { draft.scrapKg = parseFloat(s1[1]); draft.scrapCaptured = true; }
+        else if (s2) { draft.scrapKg = parseFloat(s2[1]); draft.scrapCaptured = true; }
+        else if (sZero) { draft.scrapKg = 0; draft.scrapCaptured = true; }
+
+        const rsn = detectReason(text);
+        if (rsn) draft.defectReason = rsn;
+
+        return draft;
+      }
+
+      // Global hands-free voice shortcuts from home screen
+      function checkGlobalVoiceCommand(rawText) {
+        const t = normalizeHindiAndNumbers(rawText);
+        if (/(owner report|owner dashboard|evening brief|summary sunao|report sunao|मालिक रिपोर्ट|समरी सुनाओ)/.test(t)) {
+          stopActiveCaptureOnly();
+          releasePersistentMicStream();
+          setUIState("Idle");
+          $("tabOwner").click();
+          if (!ownerLock.enabled || ownerUnlockedThisSession) {
+            speakThen(buildOwnerBrief(briefLang), briefLang === "hi" ? "hi-IN" : "en-IN");
+          } else {
+            speakThen("Owner dashboard locked hai. Password daaliye.", "hi-IN");
+          }
+          return true;
+        }
+        if (/(last entry delete|delete last|pichhli entry hatao|pichhli entry delete|आखिरी एंट्री हटाओ)/.test(t)) {
+          stopActiveCaptureOnly();
+          releasePersistentMicStream();
+          setUIState("Idle");
+          if (entries.length > 0) {
+            const removed = entries.shift();
+            saveStorage();
+            renderAll();
+            showToast(`Deleted ${removed.machine} log`);
+            speakThen(`${removed.machine} ki aakhiri entry delete kar di gayi hai.`, "hi-IN");
+          } else {
+            speakThen("Koi entry delete karne ke liye nahi hai.", "hi-IN");
+          }
+          return true;
+        }
+        if (/(guided mode|ek ek karke|step by step|एक एक करके)/.test(t)) {
+          startGuidedInterviewFromScratch(false);
+          return true;
+        }
+        return false;
+      }
+
+      // ==================== OPTIONAL GEMINI AUDIO AI ====================
+      async function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function analyzeAudioWithGemini(audioBlob, mode) {
+        const base64 = await blobToBase64(audioBlob);
+        const mimeType = audioBlob.type || "audio/webm";
+
+        const promptText = mode === "log"
+          ? `You are a voice parser for an Indian footwear factory floor app (BolFactory).
+Listen to the speaker (Hindi, Hinglish, or Indian English). Return ONLY valid JSON:
+{
+  "transcript": "clean transcription",
+  "shift": "Morning" | "Evening" | "Night" | null,
+  "machine": "Machine X" or null if not mentioned,
+  "item": "Sole" | "Upper" | "Chappal" | "Shoe" (default "Sole"),
+  "outputJodi": number or null if not mentioned,
+  "rejectQty": number or null if rejects/damage were not mentioned at all,
+  "rejectUnit": "piece" | "jodi" | "unclear",
+  "defectReason": short English reason or null if not mentioned,
+  "scrapKg": number or null if scrap/waste was not mentioned at all
+}
+NEVER guess missing values—return null so the app asks one by one.`
+          : `Listen to this short Hindi/Hinglish/English reply from a factory user. Return ONLY valid JSON: {"transcript": "what they said"}.`;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: base64 } }
+              ]
+            }],
+            generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+          })
+        });
+
+        if (!res.ok) throw new Error("API " + res.status);
+        const data = await res.json();
+        const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        return JSON.parse(rawOut.replace(/```json|```/g, "").trim());
+      }
+
+      // ==================== HANDS-FREE VOICE CAPTURE ====================
+      async function startVoiceCapture(mode = "log") {
+        listenMode = mode;
+        showNotice("");
+
+        if (geminiKey && !simulatedOffline && navigator.mediaDevices && window.MediaRecorder) {
+          await startGeminiAudioWithAutoStop(mode);
+        } else {
+          startBrowserSpeechWithAutoStop(mode);
+        }
+      }
+
+      // Gemini Audio Recording with Persistent Mic Stream + Auto Silence Detection (VAD)
+      async function startGeminiAudioWithAutoStop(mode) {
+        stopActiveCaptureOnly();
+        const myToken = flowToken;
+        try {
+          const stream = await ensurePersistentMicStream();
+          if (myToken !== flowToken) return;
+
+          audioChunks = [];
+          const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) audioChunks.push(ev.data); };
+          mediaRecorder.start();
+
+          if (mode === "clarify") setClarifyStatus("listening", "🎙️ Listening automatically... speak now");
+          else if (mode === "confirm") setConfirmStatus("listening", "🎙️ Listening... say 'Haan', a fix, or 'Cancel'");
+          else if (mode === "ownerAsk") {
+            $("ownerVoiceAskBtn").textContent = "🎙️ Listening...";
+          } else {
+            setUIState("Listening");
+            $("engineTag").textContent = "Gemini AI • Auto-Stop";
+            $("listeningTitle").textContent = "Listening... बोलिए";
+            $("liveTranscript").value = "";
+          }
+
+          // Voice Activity Detection: auto-stops after silence so user NEVER has to tap Stop!
+          startVolumeAndAutoStop(stream, mode === "log" ? 2800 : 1900, myToken);
+        } catch (err) {
+          if (mode === "clarify") setClarifyStatus("idle", "Mic blocked — allow mic in Chrome or tap a chip.");
+          else setUIState("Idle");
+          showNotice("Mic permission blocked. Click the settings icon beside the URL → Allow Microphone.");
+        }
+      }
+
+      function startVolumeAndAutoStop(stream, silenceMs, myToken) {
+        clearInterval(vadInterval);
+        try {
+          if (!audioCtx || audioCtx.state === "closed") {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          source.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const bars = document.querySelectorAll(".bar");
+
+          let hasSpoken = false;
+          let lastLoudAt = Date.now();
+          const startedAt = Date.now();
+
+          vadInterval = setInterval(() => {
+            if (myToken !== flowToken || !mediaRecorder || mediaRecorder.state !== "recording") {
+              clearInterval(vadInterval);
+              return;
+            }
+            analyser.getByteFrequencyData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) sum += data[i];
+            const avg = sum / data.length;
+
+            if (listenMode === "log") {
+              bars.forEach((bar, i) => {
+                const v = data[i % data.length] || 0;
+                bar.style.height = Math.max(8, Math.min(40, Math.round((v / 255) * 42))) + "px";
+              });
+            }
+
+            if (avg > 14) {
+              hasSpoken = true;
+              lastLoudAt = Date.now();
+            }
+
+            const now = Date.now();
+            // Auto-stop once user spoke and paused, OR after 7s of total silence
+            if ((hasSpoken && now - lastLoudAt > silenceMs) || (!hasSpoken && now - startedAt > 6500)) {
+              clearInterval(vadInterval);
+              finishGeminiAudioRecording();
+            }
+          }, 90);
+        } catch (e) {
+          startSimulatedWave();
+        }
+      }
+
+      async function finishGeminiAudioRecording() {
+        if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+        clearInterval(vadInterval);
+        const modeAtStop = listenMode;
+        const myToken = flowToken;
+
+        if (modeAtStop === "clarify") setClarifyStatus("speaking", "⏳ Understanding your voice...");
+        else if (modeAtStop === "confirm") setConfirmStatus("speaking", "⏳ Understanding...");
+        else if (modeAtStop === "ownerAsk") $("ownerVoiceAskBtn").textContent = "⏳ Thinking...";
+        else {
+          $("listeningTitle").textContent = "AI is understanding your voice...";
+          $("finishSpeakBtn").disabled = true;
+        }
+
+        const blob = await new Promise((resolve) => {
+          mediaRecorder.onstop = () => resolve(new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" }));
+          mediaRecorder.stop();
+        });
+        mediaRecorder = null;
+        $("finishSpeakBtn").disabled = false;
+        if (myToken !== flowToken) return;
+
+        if (blob.size < 1000) {
+          handleUnheardVoice(modeAtStop);
+          return;
+        }
+
+        try {
+          const result = await analyzeAudioWithGemini(blob, modeAtStop);
+          if (myToken !== flowToken) return;
+          const transcript = (result.transcript || "").trim();
+          if (!transcript) { handleUnheardVoice(modeAtStop); return; }
+
+          consecutiveSilentRetries = 0;
+
+          if (modeAtStop === "ownerAsk") { answerOwnerVoiceQuestion(transcript); return; }
+          if (modeAtStop === "clarify") { handleClarifyAnswer(transcript); return; }
+          if (modeAtStop === "confirm") { applyVoiceCorrection(transcript); return; }
+          if (checkGlobalVoiceCommand(transcript)) return;
+
+          currentDraft = createEmptyDraft(transcript);
+          if (result.shift) currentDraft.shift = result.shift;
+          if (result.machine) currentDraft.machine = result.machine;
+          if (result.item) currentDraft.item = result.item;
+          if (result.outputJodi != null) { currentDraft.outputJodi = Number(result.outputJodi); currentDraft.outputCaptured = true; }
+          if (result.rejectQty != null) {
+            currentDraft.rejectQty = Number(result.rejectQty);
+            currentDraft.rejectCaptured = true;
+            currentDraft.rejectUnit = result.rejectUnit === "jodi" ? "jodi" : "piece";
+            currentDraft.rejectUnitUnclear = result.rejectUnit === "unclear" && currentDraft.rejectQty > 0;
+          }
+          if (result.defectReason) currentDraft.defectReason = result.defectReason;
+          if (result.scrapKg != null) { currentDraft.scrapKg = Number(result.scrapKg); currentDraft.scrapCaptured = true; }
+
+          evaluateDraftAndProceed();
+        } catch (err) {
+          if (modeAtStop === "ownerAsk") $("ownerVoiceAskBtn").textContent = "🎙️ Ask a Question";
+          showNotice("AI Key error (" + err.message + "). Verify key in Owner Settings or switch to Built-In Voice.");
+        }
+      }
+
+      // Built-in Browser Speech Recognition with Auto-Stop & Zero Tap Prompts
+      function startBrowserSpeechWithAutoStop(mode) {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showNotice("Built-in voice requires Google Chrome or Edge. Use Guided Q&A tap chips or 'Test without mic'.");
+          if (mode === "log") startGuidedInterviewFromScratch(false);
+          return;
+        }
+
+        stopActiveCaptureOnly();
+        const myToken = flowToken;
+        finalTranscriptAccum = "";
+        let latestHeard = "";
+        let handled = false;
+
+        const isShortAnswer = (mode !== "log");
+
+        if (mode === "clarify") setClarifyStatus("listening", "🎙️ Listening automatically... speak now");
+        else if (mode === "confirm") setConfirmStatus("listening", "🎙️ Listening... say 'Haan', a fix, or 'Cancel'");
+        else if (mode === "ownerAsk") $("ownerVoiceAskBtn").textContent = "🎙️ Listening...";
+        else {
+          setUIState("Listening");
+          $("engineTag").textContent = (recLang === "hi-IN" ? "Hindi" : "Hinglish") + " • Auto-Stop";
+          $("listeningTitle").textContent = "Listening... बोलिए";
+          $("liveTranscript").value = "";
+          startSimulatedWave();
+        }
+
+        try {
+          recognition = new SpeechRec();
+          recognition.lang = recLang;
+          recognition.continuous = !isShortAnswer;
+          recognition.interimResults = true;
+
+          const finishOnce = () => {
+            if (handled || myToken !== flowToken) return;
+            handled = true;
+            clearTimeout(silenceTimer);
+            const captured = (mode === "log" ? $("liveTranscript").value : latestHeard).trim();
+            stopActiveCaptureOnly();
+            if (!captured) {
+              handleUnheardVoice(mode);
+            } else {
+              consecutiveSilentRetries = 0;
+              if (mode === "ownerAsk") answerOwnerVoiceQuestion(captured);
+              else if (mode === "clarify") handleClarifyAnswer(captured);
+              else if (mode === "confirm") applyVoiceCorrection(captured);
+              else processTranscriptText(captured);
+            }
+          };
+
+          const bumpSilence = () => {
+            clearTimeout(silenceTimer);
+            const waitMs = isShortAnswer ? 1600 : 2800;
+            silenceTimer = setTimeout(finishOnce, waitMs);
+          };
+
+          recognition.onresult = (event) => {
+            if (myToken !== flowToken) return;
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const txt = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalTranscriptAccum += txt + " ";
+              else interim += txt;
+            }
+            latestHeard = (finalTranscriptAccum + interim).trim();
+
+            if (mode === "clarify") setClarifyStatus("listening", `🎙️ Heard: "${latestHeard}"`);
+            else if (mode === "confirm") setConfirmStatus("listening", `🎙️ Heard: "${latestHeard}"`);
+            else if (mode === "log") $("liveTranscript").value = latestHeard;
+
+            if (latestHeard.length > 0) bumpSilence();
+          };
+
+          recognition.onend = () => {
+            if (!handled && myToken === flowToken) finishOnce();
+          };
+
+          recognition.onerror = (ev) => {
+            if (handled || myToken !== flowToken) return;
+            handled = true;
+            stopActiveCaptureOnly();
+            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+              if (mode === "clarify") setClarifyStatus("idle", "Mic permission blocked — allow mic in Chrome URL bar.");
+              else if (mode === "ownerAsk") $("ownerVoiceAskBtn").textContent = "🎙️ Ask a Question";
+              else setUIState("Idle");
+              showNotice("Mic blocked. Click the tune icon beside the URL in Chrome → Allow Microphone → reload once.");
+            } else {
+              handleUnheardVoice(mode);
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          stopActiveCaptureOnly();
+          handleUnheardVoice(mode);
+        }
+      }
+
+      async function finishVoiceCaptureManual() {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          await finishGeminiAudioRecording();
+          return;
+        }
+        const captured = $("liveTranscript").value.trim();
+        stopActiveCaptureOnly();
+        processTranscriptText(captured);
+      }
+
+      // Stops current recognizer/recorder WITHOUT releasing persistentMicStream (prevents re-prompting!)
+      function stopActiveCaptureOnly() {
+        clearTimeout(silenceTimer);
+        clearInterval(vadInterval);
+        clearInterval(waveTimer);
+        document.querySelectorAll(".bar").forEach((b) => (b.style.height = "10px"));
+        if (recognition) {
+          try { recognition.onend = null; recognition.onerror = null; recognition.stop(); } catch (e) {}
+          recognition = null;
+        }
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          try { mediaRecorder.onstop = null; mediaRecorder.stop(); } catch (e) {}
+        }
+        mediaRecorder = null;
+      }
+
+      function startSimulatedWave() {
+        clearInterval(waveTimer);
+        const bars = document.querySelectorAll(".bar");
+        waveTimer = setInterval(() => {
+          bars.forEach((b) => (b.style.height = (8 + Math.floor(Math.random() * 30)) + "px"));
+        }, 120);
+      }
+
+      function setClarifyStatus(state, text) {
+        const box = $("clarifyLiveBox");
+        box.className = "qa-live-box" + (state === "listening" ? " listening" : state === "speaking" ? " speaking" : "");
+        $("clarifyLiveText").textContent = text;
+        $("clarifyLiveDot").classList.toggle("hidden", state !== "listening");
+      }
+
+      function setConfirmStatus(state, text) {
+        const box = $("confirmLiveBox");
+        box.className = "qa-live-box" + (state === "listening" ? " listening" : state === "speaking" ? " speaking" : "");
+        $("confirmLiveText").textContent = text;
+        $("confirmLiveDot").classList.toggle("hidden", state !== "listening");
+      }
+
+      // ==================== HANDS-FREE 1-BY-1 VOICE INTERVIEW ====================
+      function startGuidedInterviewFromScratch(fromNoise = false) {
+        flowToken++;
+        stopActiveCaptureOnly();
+        stepHistory = [];
+        consecutiveSilentRetries = 0;
+        currentDraft = createEmptyDraft("");
+        const intro = fromNoise ? "Pura sentence clear nahi aaya, chaliye ek-ek karke puchhta hoon. " : "";
+        evaluateDraftAndProceed(intro);
+      }
+
+      function handleUnheardVoice(mode) {
+        stopActiveCaptureOnly();
+        consecutiveSilentRetries++;
+
+        if (mode === "ownerAsk") {
+          $("ownerVoiceAskBtn").textContent = "🎙️ Ask a Question";
+          showToast("Didn't hear a question — try again");
+          return;
+        }
+
+        if (mode === "clarify") {
+          if (consecutiveSilentRetries <= 1 && handsFreeAutoListen) {
+            setClarifyStatus("speaking", "Awaaz nahi aayi — dobara puchh raha hoon...");
+            speakThen("Awaaz clear nahi aayi, dobara boliye.", "hi-IN", () => startVoiceCapture("clarify"));
+          } else {
+            setClarifyStatus("idle", "Auto-mic paused (quiet/noisy). Tap 'Listen Again' or a quick chip.");
+          }
+          return;
+        }
+
+        if (mode === "confirm") {
+          setConfirmStatus("idle", "Tap 'Speak Fix' or 'Save' whenever ready.");
+          return;
+        }
+
+        // Full sentence unheard -> auto-launch 1-by-1 voice Q&A
+        showNotice("Sentence clear nahi aaya — switched automatically to Hands-Free 1-by-1 Voice Q&A.");
+        startGuidedInterviewFromScratch(true);
+      }
+
+      function processTranscriptText(text) {
+        const cleaned = (text || "").trim();
+        if (cleaned.length < 2) { handleUnheardVoice("log"); return; }
+        if (checkGlobalVoiceCommand(cleaned)) return;
+
+        if (simulatedOffline) {
+          const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+          pendingQueue.unshift({ id: "pend-" + Date.now(), timestamp: now, rawText: cleaned, shift: activeShift });
+          saveStorage();
+          releasePersistentMicStream();
+          setUIState("Idle");
+          speakThen("Save ho gaya, network aate hi update ho jayega", "hi-IN");
+          showToast("Saved offline (Pending Sync)");
+          renderAll();
+          return;
+        }
+
+        currentDraft = parseLocally(cleaned);
+        stepHistory = [];
+
+        const gotAnything = Boolean(currentDraft.machine || currentDraft.outputCaptured || currentDraft.rejectCaptured || currentDraft.scrapCaptured);
+        if (!gotAnything) {
+          showNotice(`Heard "${cleaned}" — asking one by one.`);
+          startGuidedInterviewFromScratch(true);
+          return;
+        }
+
+        evaluateDraftAndProceed();
+      }
+
+      function renderCapturedTags() {
+        const d = currentDraft;
+        const tags = [];
+        if (d.machine) tags.push(`✓ ${d.machine}`);
+        if (d.outputCaptured) tags.push(`✓ ${d.outputJodi} jodi`);
+        if (d.rejectCaptured) {
+          const u = d.rejectQty === 0 ? "" : (d.rejectUnitUnclear ? " (unit?)" : " " + d.rejectUnit);
+          tags.push(`✓ ${d.rejectQty}${u} reject`);
+        }
+        if (d.defectReason && d.rejectQty > 0) tags.push(`✓ ${d.defectReason}`);
+        if (d.scrapCaptured) tags.push(`✓ ${d.scrapKg} kg scrap`);
+        $("capturedSummary").innerHTML = tags.map((t) => `<span class="captured-tag">${esc(t)}</span>`).join("");
+      }
+
+      function evaluateDraftAndProceed(spokenPrefix = "") {
+        const d = currentDraft;
+
+        if (!d.machine) {
+          currentClarifyType = "machine";
+          showClarification(1, 6, "Kaunsi machine thi?", spokenPrefix + "Kaunsi machine thi?", ["Machine 1", "Machine 2", "Machine 3", "Machine 4"]);
+          return;
+        }
+        if (!d.outputCaptured) {
+          currentClarifyType = "output";
+          showClarification(2, 6, `${d.machine} par kitne jodi bane?`, spokenPrefix + `${d.machine} par kitne jodi bane?`, ["100 jodi", "150 jodi", "200 jodi", "250 jodi", "300 jodi"]);
+          return;
+        }
+        if (!d.rejectCaptured) {
+          currentClarifyType = "rejects";
+          showClarification(3, 6, "Kitne piece ya jodi damage hue? (Nahi toh Zero boliye)", spokenPrefix + "Kitne piece ya jodi damage hue? Nahi toh zero boliye.", ["0 (No damage)", "6 piece", "10 piece", "14 piece", "20 piece", "28 piece"]);
+          return;
+        }
+        if (d.rejectQty > 0 && d.rejectUnitUnclear) {
+          currentClarifyType = "rejectUnit";
+          showClarification(4, 6, `${d.rejectQty} piece the ya ${d.rejectQty} jodi?`, spokenPrefix + `${d.rejectQty} piece ya ${d.rejectQty} jodi?`, ["Piece", "Jodi"]);
+          return;
+        }
+        if (d.rejectQty > 0 && !d.defectReason) {
+          currentClarifyType = "defectReason";
+          showClarification(5, 6, "Damage ka reason kya tha?", spokenPrefix + "Damage ka reason kya tha?", ["Pasting defect", "Sole crack", "Colour fade", "Edge trimming", "Stitching loose"]);
+          return;
+        }
+        if (!d.scrapCaptured) {
+          currentClarifyType = "scrap";
+          showClarification(6, 6, "Kitna kilo scrap ya waste gaya? (Nahi toh Zero boliye)", spokenPrefix + "Kitna kilo scrap gaya?", ["0 kg", "1 kg", "2 kg", "3 kg", "4 kg", "5 kg"]);
+          return;
+        }
+
+        const m = calcMetrics(d);
+        if (m.output > 0 && m.rejectedPairs > m.output) {
+          currentClarifyType = "impossible";
+          d.uncertainFields.push("reject", "output");
+          showClarification(6, 6, "Reject quantity production se zyada lag rahi hai — check karein?", "Reject quantity production se zyada lag rahi hai, card par check karein.", ["Open Confirmation Card"]);
+          return;
+        }
+
+        openConfirmationCard();
+      }
+
+      function showClarification(stepNum, totalSteps, displayQuestion, spokenQuestion, chips) {
+        flowToken++;
+        stopActiveCaptureOnly();
+        setUIState("Clarifying");
+        $("clarifyStepBadge").textContent = `Hands-Free Q&A • Step ${stepNum} of ${totalSteps}`;
+        $("clarifyProgressFill").style.width = Math.round((stepNum / totalSteps) * 100) + "%";
+        $("clarifyQuestion").textContent = displayQuestion;
+        $("clarifyBackBtn").disabled = stepHistory.length === 0;
+        lastQuestionSpoken = spokenQuestion;
+        renderCapturedTags();
+
+        const wrap = $("clarifyChips");
+        wrap.innerHTML = "";
+        chips.forEach((label) => {
+          const btn = document.createElement("button");
+          btn.className = "choice-chip";
+          btn.textContent = label;
+          btn.onclick = () => {
+            flowToken++;
+            stopActiveCaptureOnly();
+            handleClarifyAnswer(label);
+          };
+          wrap.appendChild(btn);
+        });
+
+        // Core Hands-Free Magic: Speak question -> Auto-start mic with ZERO taps!
+        if (handsFreeAutoListen) {
+          setClarifyStatus("speaking", "🔊 Speaking question... mic opens automatically next");
+          speakThen(spokenQuestion, "hi-IN", () => startVoiceCapture("clarify"));
+        } else {
+          setClarifyStatus("idle", "Auto-Mic is OFF — tap 'Listen Again' or a chip.");
+          speakThen(spokenQuestion, "hi-IN");
+        }
+      }
+
+      function goBackOneStep() {
+        if (stepHistory.length === 0) {
+          showToast("Already at first step");
+          return;
+        }
+        const prevStep = stepHistory.pop();
+        const d = currentDraft;
+        if (prevStep === "machine") d.machine = "";
+        else if (prevStep === "output") { d.outputJodi = null; d.outputCaptured = false; }
+        else if (prevStep === "rejects") { d.rejectQty = 0; d.rejectCaptured = false; d.rejectUnitUnclear = false; d.defectReason = ""; }
+        else if (prevStep === "rejectUnit") { d.rejectUnitUnclear = true; }
+        else if (prevStep === "defectReason") { d.defectReason = ""; }
+        else if (prevStep === "scrap") { d.scrapKg = 0; d.scrapCaptured = false; }
+        evaluateDraftAndProceed("Pichhla sawaal. ");
+      }
+
+      function handleClarifyAnswer(rawAns) {
+        const norm = normalizeHindiAndNumbers(rawAns);
+        const d = currentDraft;
+
+        // Universal voice controls inside Q&A
+        if (/(cancel|roko|band karo|कैंसल|रोको)/.test(norm)) { cancelFlow(); return; }
+        if (/(^back$|pichhla|peeche|वापस|पिछला)/.test(norm)) { goBackOneStep(); return; }
+        if (/(repeat|dobara|phir se|फिर से|दोबारा)/.test(norm)) {
+          speakThen(lastQuestionSpoken, "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("clarify"); });
+          return;
+        }
+
+        if (currentClarifyType === "machine") {
+          const m = norm.match(/(\d+)/);
+          if (m) d.machine = "Machine " + m[1];
+          else if (rawAns.trim().length > 1) d.machine = rawAns.trim();
+          else {
+            speakThen("Machine number boliye, jaise Machine 2.", "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("clarify"); });
+            return;
+          }
+          stepHistory.push("machine");
+
+        } else if (currentClarifyType === "output") {
+          const m = norm.match(/(\d+(?:\.\d+)?)/);
+          if (!m) {
+            speakThen("Number samajh nahi aaya, sirf number boliye, jaise 200.", "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("clarify"); });
+            return;
+          }
+          d.outputJodi = parseFloat(m[1]);
+          d.outputCaptured = true;
+          stepHistory.push("output");
+
+        } else if (currentClarifyType === "rejects") {
+          if (isZeroResponse(norm) && !/[1-9]/.test(norm)) {
+            d.rejectQty = 0; d.rejectCaptured = true; d.rejectUnitUnclear = false; d.defectReason = "None";
+          } else {
+            const m = norm.match(/(\d+(?:\.\d+)?)/);
+            if (!m) {
+              speakThen("Kitne damage hue ya zero boliye.", "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("clarify"); });
+              return;
+            }
+            d.rejectQty = parseFloat(m[1]);
+            d.rejectCaptured = true;
+            if (d.rejectQty === 0) {
+              d.rejectUnitUnclear = false; d.defectReason = "None";
+            } else {
+              if (/jodi/.test(norm)) { d.rejectUnit = "jodi"; d.rejectUnitUnclear = false; }
+              else if (/piece/.test(norm)) { d.rejectUnit = "piece"; d.rejectUnitUnclear = false; }
+              else { d.rejectUnitUnclear = true; }
+              const rsn = detectReason(norm);
+              if (rsn) d.defectReason = rsn;
+            }
+          }
+          stepHistory.push("rejects");
+
+        } else if (currentClarifyType === "rejectUnit") {
+          d.rejectUnit = /jodi/.test(norm) ? "jodi" : "piece";
+          d.rejectUnitUnclear = false;
+          stepHistory.push("rejectUnit");
+
+        } else if (currentClarifyType === "defectReason") {
+          const known = detectReason(norm);
+          d.defectReason = known || (rawAns.trim().charAt(0).toUpperCase() + rawAns.trim().slice(1));
+          stepHistory.push("defectReason");
+
+        } else if (currentClarifyType === "scrap") {
+          if (isZeroResponse(norm) && !/[1-9]/.test(norm)) {
+            d.scrapKg = 0; d.scrapCaptured = true;
+          } else {
+            const m = norm.match(/(\d+(?:\.\d+)?)/);
+            if (!m) {
+              speakThen("Scrap kilo mein boliye, ya zero boliye.", "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("clarify"); });
+              return;
+            }
+            d.scrapKg = parseFloat(m[1]);
+            d.scrapCaptured = true;
+          }
+          stepHistory.push("scrap");
+
+        } else if (currentClarifyType === "impossible") {
+          openConfirmationCard();
+          return;
+        }
+
+        evaluateDraftAndProceed();
+      }
+
+      // ==================== CONFIRMATION (HANDS-FREE SAVE) ====================
+      function buildReadback(d) {
+        const u = d.rejectUnit === "jodi" ? "jodi" : "piece";
+        const rejPart = d.rejectQty > 0
+          ? `${d.rejectQty} ${u} reject${d.defectReason && d.defectReason !== "None" ? " " + d.defectReason + " se" : ""}`
+          : "zero reject";
+        return `${d.machine || "Machine 1"}, ${d.outputJodi || 0} jodi bane, ${rejPart}, ${d.scrapKg || 0} kilo scrap. Save kar doon?`;
+      }
+
+      function openConfirmationCard() {
+        flowToken++;
+        stopActiveCaptureOnly();
+        setUIState("Confirming");
+
+        $("fShift").value = currentDraft.shift || activeShift;
+        $("fMachine").value = currentDraft.machine || "Machine 1";
+        $("fItem").value = currentDraft.item || "Sole";
+        $("fOutput").value = currentDraft.outputJodi ?? 0;
+        $("fReject").value = currentDraft.rejectQty ?? 0;
+        $("fRejectUnit").value = currentDraft.rejectUnit || "piece";
+        $("fScrap").value = currentDraft.scrapKg ?? 0;
+        $("fReason").value = currentDraft.defectReason || "None";
+
+        $("heardLine").textContent = currentDraft.rawTranscript ? `Voice input: "${currentDraft.rawTranscript}"` : "Captured via Hands-Free Guided Voice";
+
+        const u = currentDraft.uncertainFields || [];
+        const needCheck = u.length > 0 || Number($("fOutput").value) === 0;
+        $("wrapOutput").classList.toggle("uncertain", u.includes("output") || Number($("fOutput").value) === 0);
+        $("wrapReject").classList.toggle("uncertain", u.includes("reject"));
+        $("uncertainBanner").classList.toggle("hidden", !needCheck);
+
+        updateCalcBar();
+        const rb = buildReadback(currentDraft);
+        $("confirmReadback").textContent = rb;
+
+        if (handsFreeAutoListen) {
+          setConfirmStatus("speaking", "🔊 Reading back... say 'Haan' to save automatically");
+          speakThen(rb, "hi-IN", () => startVoiceCapture("confirm"));
+        } else {
+          setConfirmStatus("idle", "Tap 'Save' or 'Speak Fix'.");
+          speakThen(rb, "hi-IN");
+        }
+      }
+
+      function syncDraftFromForm() {
+        if (!currentDraft) currentDraft = createEmptyDraft();
+        currentDraft.shift = $("fShift").value;
+        currentDraft.machine = $("fMachine").value.trim() || "Machine 1";
+        currentDraft.item = $("fItem").value.trim() || "Sole";
+        currentDraft.outputJodi = Math.max(0, parseFloat($("fOutput").value) || 0);
+        currentDraft.rejectQty = Math.max(0, parseFloat($("fReject").value) || 0);
+        currentDraft.rejectUnit = $("fRejectUnit").value;
+        currentDraft.scrapKg = Math.max(0, parseFloat($("fScrap").value) || 0);
+        currentDraft.defectReason = $("fReason").value.trim() || "None";
+      }
+
+      function updateCalcBar() {
+        syncDraftFromForm();
+        const m = calcMetrics(currentDraft);
+        $("calcBar").innerHTML = `
+          <span>Reject: <span class="pill ${m.severity}">${m.rejectPct.toFixed(1)}%</span> (${m.rejectedPairs} pairs)</span>
+          <span>Loss: <strong style="color:var(--rose);">₹${m.loss.toLocaleString("en-IN")}</strong></span>
+        `;
+      }
+
+      function applyVoiceCorrection(raw) {
+        const t = normalizeHindiAndNumbers(raw);
+        if (/^(haan|ha|yes|ok|theek|thik|save|kar do|सही|हां|हाँ|ठीक|सेव)/.test(t) || /(save kar|theek hai|thik hai|haan ji)/.test(t)) {
+          saveConfirmedEntry(); return;
+        }
+        if (/(cancel|roko|band|mat karo|कैंसल|रोको)/.test(t)) {
+          cancelFlow(); return;
+        }
+
+        let changed = false;
+        const nahi = t.match(/\d+\s*(?:nahi|नहीं|not)\s*(\d+(?:\.\d+)?)\s*(piece|jodi|kg)?/);
+        if (nahi) {
+          const v = parseFloat(nahi[1]);
+          const u = nahi[2] || "";
+          if (u === "kg") $("fScrap").value = v;
+          else if (u === "jodi" && v > 50) $("fOutput").value = v;
+          else { $("fReject").value = v; if (u) $("fRejectUnit").value = u; }
+          changed = true;
+        }
+        const mFix = t.match(/machine\s*(\d+)/);
+        if (mFix) { $("fMachine").value = "Machine " + mFix[1]; changed = true; }
+        const sFix = t.match(/(\d+(?:\.\d+)?)\s*kg/);
+        if (sFix && !nahi) { $("fScrap").value = parseFloat(sFix[1]); changed = true; }
+
+        if (changed) {
+          updateCalcBar();
+          const rb = buildReadback(currentDraft);
+          $("confirmReadback").textContent = "Updated: " + rb;
+          setConfirmStatus("speaking", "🔊 Updated — say 'Haan' to save");
+          speakThen(rb, "hi-IN", () => { if (handsFreeAutoListen) startVoiceCapture("confirm"); });
+        } else {
+          setConfirmStatus("idle", `Heard "${raw}". Say "Haan" to save, or tap Save.`);
+          speakThen("Save karne ke liye Haan boliye, ya screen par tap kar dijiye.", "hi-IN", () => {
+            if (handsFreeAutoListen) startVoiceCapture("confirm");
+          });
+        }
+      }
+
+      function saveConfirmedEntry() {
+        flowToken++;
+        stopActiveCaptureOnly();
+        releasePersistentMicStream();
+        syncDraftFromForm();
+        const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        entries.unshift({ id: "log-" + Date.now(), timestamp: now, ...currentDraft });
+        currentDraft = null;
+        stepHistory = [];
+        saveStorage();
+        setUIState("Idle");
+        speakThen("Save ho gaya", "hi-IN");
+        showToast("✅ Log saved hands-free!");
+        renderAll();
+      }
+
+      function cancelFlow() {
+        flowToken++;
+        stopActiveCaptureOnly();
+        releasePersistentMicStream();
+        currentDraft = null;
+        stepHistory = [];
+        setUIState("Idle");
+        speakThen("Cancel kar diya", "hi-IN");
+        showToast("Cancelled");
+      }
+
+      function setUIState(next) {
+        uiState = next;
+        $("stageCard").classList.toggle("hidden", next === "Idle");
+        $("panelListening").classList.toggle("hidden", next !== "Listening");
+        $("panelClarifying").classList.toggle("hidden", next !== "Clarifying");
+        $("panelConfirming").classList.toggle("hidden", next !== "Confirming");
+
+        const btn = $("mainMicBtn");
+        btn.classList.toggle("recording", next === "Listening");
+        $("micBtnLabel").textContent = next === "Listening" ? "Listening... (Stops Automatically)" : "Tap Once to Start Voice Log";
+      }
+
+      // ==================== OWNER VOICE Q&A ====================
+      function answerOwnerVoiceQuestion(rawQuestion) {
+        $("ownerVoiceAskBtn").textContent = "🎙️ Ask a Question";
+        releasePersistentMicStream();
+        const q = normalizeHindiAndNumbers(rawQuestion);
+        const machines = aggregateBy("machine");
+
+        let reply = "";
+        if (entries.length === 0) {
+          reply = briefLang === "en"
+            ? "No logs recorded yet today."
+            : "Aaj abhi tak koi entry log nahi hui hai.";
+        } else {
+          let out = 0, scrap = 0, loss = 0, rejP = 0;
+          machines.forEach((m) => { out += m.output; scrap += m.scrap; loss += m.loss; rejP += m.rejectedPairs; });
+          const pct = out > 0 ? ((rejP / out) * 100).toFixed(1) : "0.0";
+          const worst = [...machines].sort((a, b) => b.loss - a.loss)[0];
+
+          if (/(loss|nuksaan|rupee|paisa|नुकसान|लॉस|कितने रुपये)/.test(q)) {
+            reply = briefLang === "en"
+              ? `Total estimated loss today is ₹${loss.toLocaleString("en-IN")}.`
+              : `Aaj kul lagbhag ₹${loss.toLocaleString("en-IN")} ka nuksaan hua hai.`;
+          } else if (/(worst|kharab|sabse zyada|highest|machine|खराब|सबसे ज्यादा)/.test(q)) {
+            reply = worst
+              ? (briefLang === "en"
+                  ? `${worst.name} has the highest wastage at ${worst.pct.toFixed(1)}% (${worst.topReason}), losing ₹${worst.loss.toLocaleString("en-IN")}.`
+                  : `Sabse zyada nuksaan ${worst.name} par hua hai — ${worst.pct.toFixed(1)}% ${worst.topReason} rejection aur ₹${worst.loss.toLocaleString("en-IN")} ka loss.`)
+              : "No machine defects reported.";
+          } else if (/(scrap|waste|rubber|कचरा|स्क्रैप)/.test(q)) {
+            reply = briefLang === "en"
+              ? `Total rubber scrap today is ${scrap} kilograms.`
+              : `Aaj kul ${scrap} kilo rubber scrap nikla hai.`;
+          } else if (/(production|output|kitne jodi|bane|प्रोडक्शन|कितने जोड़ी)/.test(q)) {
+            reply = briefLang === "en"
+              ? `Total production today is ${out} pairs with ${pct}% overall rejection.`
+              : `Aaj kul ${out} jodi bane hain aur overall rejection ${pct}% hai.`;
+          } else {
+            reply = buildOwnerBrief(briefLang);
+          }
+        }
+
+        const box = $("ownerVoiceAnswer");
+        box.textContent = `Q: "${rawQuestion}" → ${reply}`;
+        box.classList.remove("hidden");
+        speakThen(reply, briefLang === "hi" ? "hi-IN" : "en-IN");
+      }
+
+      function syncPendingQueue() {
+        if (simulatedOffline || pendingQueue.length === 0) return;
+        const n = pendingQueue.length;
+        pendingQueue.forEach((p) => {
+          const parsed = parseLocally(p.rawText);
+          if (!parsed.machine) parsed.machine = "Machine 1";
+          if (!parsed.outputCaptured) parsed.outputJodi = 0;
+          entries.unshift({ id: "sync-" + Date.now() + Math.random().toString(16).slice(2, 6), timestamp: p.timestamp + " (Synced)", ...parsed });
+        });
+        pendingQueue = [];
+        saveStorage();
+        showToast(`Synced ${n} offline voice log(s)`);
+        renderAll();
+      }
+
+      // ==================== RENDERING ====================
+      function renderAll() {
+        renderHeaderStatus();
+        renderShiftButtons();
+        renderSupervisorList();
+        renderOwnerView();
+      }
+
+      function renderShiftButtons() {
+        document.querySelectorAll(".shift-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.shift === activeShift);
+        });
+      }
+
+      function renderHeaderStatus() {
+        $("netBtn").className = "status-pill" + (simulatedOffline ? " offline" : "");
+        $("netText").textContent = simulatedOffline ? "Offline" : "Online";
+        $("aiBadgeBtn").className = "status-pill" + (geminiKey ? " ai-on" : "");
+        $("aiBadgeText").textContent = geminiKey ? "AI ON" : "Local";
+        $("handsFreeBtn").className = "status-pill" + (handsFreeAutoListen ? " hf-on" : "");
+        $("handsFreeText").textContent = handsFreeAutoListen ? "Auto-Mic ON" : "Auto-Mic OFF";
+        $("ownerLockIcon").classList.toggle("hidden", !ownerLock.enabled);
+      }
+
+      function renderSupervisorList() {
+        $("pendingSection").classList.toggle("hidden", pendingQueue.length === 0);
+        $("pendingCount").textContent = pendingQueue.length;
+        $("pendingList").innerHTML = pendingQueue.map((p) => `
+          <div class="entry-card amber">
+            <div class="entry-top">
+              <span class="entry-title">Offline Clip • ${esc(p.timestamp)}</span>
+              <span class="pill amber">Pending Sync</span>
+            </div>
+            <div class="entry-meta">"${esc(p.rawText)}"</div>
+          </div>
+        `).join("");
+
+        $("entryCountPill").textContent = `${entries.length} ${entries.length === 1 ? "log" : "logs"}`;
+        if (entries.length === 0) {
+          $("entriesList").innerHTML = `
+            <div class="card" style="text-align:center; padding:22px 16px;">
+              <div style="font-weight:700; font-size:0.9rem; margin-bottom:4px;">No production logs yet</div>
+              <div class="sub-text">Tap the green button once and speak — BolFactory handles the rest hands-free.</div>
+            </div>
+          `;
+          return;
+        }
+
+        $("entriesList").innerHTML = entries.map((e) => {
+          const m = calcMetrics(e);
+          const u = e.rejectUnit === "jodi" ? "jodi" : "pieces";
+          return `
+            <div class="entry-card ${m.severity}">
+              <div class="entry-top">
+                <span class="entry-title">${esc(e.machine)} • ${esc(e.shift)}</span>
+                <span class="pill ${m.severity}">${m.rejectPct.toFixed(1)}% Reject</span>
+              </div>
+              <div class="entry-meta">
+                <strong>${m.output} jodi</strong> ${esc(e.item)} &middot;
+                <strong>${m.rejQty} ${u}</strong> rejected (${esc(e.defectReason)})<br/>
+                Scrap: <strong>${m.scrap} kg</strong> &middot; Loss: <strong style="color:var(--rose);">₹${m.loss.toLocaleString("en-IN")}</strong>
+              </div>
+              <div class="entry-foot">
+                <span>Logged at ${esc(e.timestamp)}</span>
+                <button class="delete-link" data-del="${esc(e.id)}">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        document.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.onclick = () => {
+            entries = entries.filter((x) => x.id !== btn.dataset.del);
+            saveStorage();
+            renderAll();
+            showToast("Entry removed");
+          };
+        });
+      }
+
+      function aggregateBy(key) {
+        const map = {};
+        entries.forEach((e) => {
+          const k = e[key] || "Unknown";
+          if (!map[k]) map[k] = { name: k, output: 0, rejectedPairs: 0, scrap: 0, loss: 0, reasons: {} };
+          const m = calcMetrics(e);
+          map[k].output += m.output;
+          map[k].rejectedPairs += m.rejectedPairs;
+          map[k].scrap += m.scrap;
+          map[k].loss += m.loss;
+          if (e.defectReason && e.defectReason !== "None") {
+            map[k].reasons[e.defectReason] = (map[k].reasons[e.defectReason] || 0) + m.rejectedPairs;
+          }
+        });
+        return Object.values(map).map((r) => {
+          const pct = r.output > 0 ? (r.rejectedPairs / r.output) * 100 : 0;
+          const severity = pct > 5 ? "red" : pct >= 3 ? "amber" : "green";
+          const topReason = Object.entries(r.reasons).sort((a, b) => b[1] - a[1])[0]?.[0] || "defects";
+          return { ...r, pct, severity, topReason };
+        });
+      }
+
+      function buildOwnerBrief(lang) {
+        if (entries.length === 0) {
+          return lang === "en"
+            ? "No shift updates logged yet today. Once supervisors log entries by voice, your evening audio summary will appear here."
+            : "Aaj abhi tak koi entry log nahi hui hai. Supervisor ke voice log karte hi sham ka audio brief yahan taiyaar ho jayega.";
+        }
+        const machines = aggregateBy("machine");
+        let out = 0, scrap = 0, loss = 0, rejP = 0;
+        machines.forEach((m) => { out += m.output; scrap += m.scrap; loss += m.loss; rejP += m.rejectedPairs; });
+        const pct = out > 0 ? ((rejP / out) * 100).toFixed(1) : "0.0";
+        const worst = [...machines].sort((a, b) => b.loss - a.loss)[0];
+
+        if (lang === "en") {
+          return `Today's BolFactory brief: Total output is ${out} pairs, total scrap is ${scrap} kg, overall rejection is ${pct} percent, and estimated loss is ₹${loss.toLocaleString("en-IN")}. ${worst ? `${worst.name} had the highest loss at ₹${worst.loss.toLocaleString("en-IN")} (${worst.pct.toFixed(1)}% from ${worst.topReason}).` : ""}`;
+        }
+        return `Aaj kul ${out} jodi bane, ${scrap} kilo scrap gaya, aur lagbhag ₹${loss.toLocaleString("en-IN")} ka nuksaan hua. ${worst ? `${worst.name} par sabse zyada ${worst.pct.toFixed(1)}% ${worst.topReason} rejection aur ₹${worst.loss.toLocaleString("en-IN")} ka loss raha.` : ""}`;
+      }
+
+      function renderOwnerView() {
+        const mustLock = ownerLock.enabled && !ownerUnlockedThisSession;
+        $("ownerLockGate").classList.toggle("hidden", !mustLock);
+        $("ownerContent").classList.toggle("hidden", mustLock);
+        $("lockNowBtn").classList.toggle("hidden", !ownerLock.enabled);
+
+        $("ownerLockToggle").checked = ownerLock.enabled;
+        $("lockStatusText").textContent = ownerLock.enabled
+          ? "Active — Owner tab requires password when switching from Supervisor."
+          : "Off — anyone can switch between Supervisor and Owner freely.";
+        $("aiStatusText").textContent = geminiKey
+          ? "Active — real mic audio is processed by Gemini 2.5 Flash with auto silence stop."
+          : "Using built-in browser voice (no key needed). Add a free Gemini key for real audio AI.";
+        $("ratePairInput").value = rates.pairRate;
+        $("rateScrapInput").value = rates.scrapRate;
+
+        const machines = aggregateBy("machine").sort((a, b) => a.name.localeCompare(b.name));
+        const shifts = aggregateBy("shift");
+
+        let out = 0, scrap = 0, loss = 0, rejP = 0;
+        machines.forEach((m) => { out += m.output; scrap += m.scrap; loss += m.loss; rejP += m.rejectedPairs; });
+        const overallPct = out > 0 ? (rejP / out) * 100 : 0;
+
+        $("kpiLoss").textContent = `₹${loss.toLocaleString("en-IN")}`;
+        $("kpiProd").textContent = `${out} jodi`;
+        $("kpiRej").textContent = `${overallPct.toFixed(1)}%`;
+        $("kpiScrap").textContent = `${scrap} kg`;
+
+        const reds = machines.filter((m) => m.pct > 5);
+        $("ownerAlertPip").classList.toggle("hidden", reds.length === 0);
+        if (reds.length > 0) {
+          const top = reds.sort((a, b) => b.pct - a.pct)[0];
+          $("ownerRedBanner").innerHTML = `<div><strong>High Rejection Alert (&gt;5%):</strong> ${esc(top.name)} is at <strong>${top.pct.toFixed(1)}%</strong> (${esc(top.topReason)}) — ₹${top.loss.toLocaleString("en-IN")} loss today.</div>`;
+          $("ownerRedBanner").classList.remove("hidden");
+        } else {
+          $("ownerRedBanner").classList.add("hidden");
+        }
+
+        $("briefScript").textContent = buildOwnerBrief(briefLang);
+
+        if (machines.length === 0) {
+          $("machineBreakdown").innerHTML = `<div class="sub-text">No machine data yet. Speak a shift log in the Supervisor tab to populate this report.</div>`;
+          $("shiftTableWrap").innerHTML = `<div class="sub-text">No shift data yet.</div>`;
+          return;
+        }
+
+        $("machineBreakdown").innerHTML = machines.map((m) => `
+          <div class="machine-row">
+            <div class="machine-row-top">
+              <strong>${esc(m.name)}</strong>
+              <span class="pill ${m.severity}">${m.pct.toFixed(1)}% Reject</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${m.severity}" style="width:${Math.min(100, Math.max(6, m.pct * 8))}%"></div>
+            </div>
+            <div class="machine-row-sub">
+              <span>${m.output} jodi &middot; ${m.scrap} kg scrap</span>
+              <strong style="color:var(--rose);">₹${m.loss.toLocaleString("en-IN")} loss</strong>
+            </div>
+          </div>
+        `).join("");
+
+        $("shiftTableWrap").innerHTML = `
+          <table>
+            <thead><tr><th>Shift</th><th>Output</th><th>Reject</th><th>Scrap</th><th>Loss</th></tr></thead>
+            <tbody>
+              ${shifts.map((s) => `
+                <tr>
+                  <td><strong>${esc(s.name)}</strong></td>
+                  <td>${s.output} jodi</td>
+                  <td><span class="pill ${s.severity}">${s.pct.toFixed(1)}%</span></td>
+                  <td>${s.scrap} kg</td>
+                  <td><strong>₹${s.loss.toLocaleString("en-IN")}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // ==================== EVENTS ====================
+      function initEvents() {
+        $("todayDate").textContent = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+
+        // Warn immediately if opened via file:// (which causes Chrome to re-ask mic permission)
+        if (window.location.protocol === "file:") {
+          $("fileProtocolWarn").classList.remove("hidden");
+        }
+
+        $("handsFreeBtn").onclick = () => {
+          handsFreeAutoListen = !handsFreeAutoListen;
+          renderHeaderStatus();
+          showToast(handsFreeAutoListen ? "Hands-Free Auto-Mic ON" : "Hands-Free Auto-Mic OFF");
+        };
+
+        $("tabSupervisor").onclick = () => {
+          $("tabSupervisor").classList.add("active");
+          $("tabOwner").classList.remove("active");
+          $("viewSupervisor").classList.remove("hidden");
+          $("viewOwner").classList.add("hidden");
+          $("micDock").classList.remove("hidden");
+          if (ownerLock.enabled) ownerUnlockedThisSession = false;
+        };
+
+        $("tabOwner").onclick = () => {
+          flowToken++;
+          stopActiveCaptureOnly();
+          releasePersistentMicStream();
+          $("tabOwner").classList.add("active");
+          $("tabSupervisor").classList.remove("active");
+          $("viewOwner").classList.remove("hidden");
+          $("viewSupervisor").classList.add("hidden");
+          $("micDock").classList.add("hidden");
+          $("unlockError").classList.add("hidden");
+          $("unlockInput").value = "";
+          renderOwnerView();
+        };
+
+        $("aiBadgeBtn").onclick = () => {
+          $("tabOwner").click();
+          $("aiConfigBox").classList.remove("hidden");
+        };
+
+        // Owner Password Gate
+        $("unlockBtn").onclick = () => {
+          if ($("unlockInput").value === ownerLock.password) {
+            ownerUnlockedThisSession = true;
+            $("unlockError").classList.add("hidden");
+            renderOwnerView();
+            showToast("Owner dashboard unlocked");
+          } else {
+            $("unlockError").classList.remove("hidden");
+          }
+        };
+        $("unlockInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("unlockBtn").click(); });
+
+        $("lockNowBtn").onclick = () => {
+          ownerUnlockedThisSession = false;
+          renderOwnerView();
+          showToast("Owner tab locked");
+        };
+
+        $("ownerLockToggle").onchange = (e) => {
+          if (e.target.checked) {
+            $("passwordSetupBox").classList.remove("hidden");
+            $("newPasswordInput").focus();
+          } else {
+            ownerLock = { enabled: false, password: "" };
+            ownerUnlockedThisSession = true;
+            $("passwordSetupBox").classList.add("hidden");
+            saveStorage();
+            renderAll();
+            showToast("Owner password lock OFF");
+          }
+        };
+
+        $("savePasswordBtn").onclick = () => {
+          const pw = $("newPasswordInput").value.trim();
+          if (pw.length < 3) { showToast("Enter at least 3 characters/digits"); return; }
+          ownerLock = { enabled: true, password: pw };
+          ownerUnlockedThisSession = true;
+          $("newPasswordInput").value = "";
+          $("passwordSetupBox").classList.add("hidden");
+          saveStorage();
+          renderAll();
+          showToast("Owner password enabled");
+        };
+
+        $("cancelPasswordBtn").onclick = () => {
+          $("ownerLockToggle").checked = false;
+          $("passwordSetupBox").classList.add("hidden");
+        };
+
+        // Gemini AI Key Config
+        $("toggleAiConfigBtn").onclick = () => {
+          $("aiConfigBox").classList.toggle("hidden");
+          $("geminiKeyInput").value = geminiKey;
+        };
+        $("saveAiKeyBtn").onclick = () => {
+          const k = $("geminiKeyInput").value.trim();
+          if (!k) { showToast("Paste a Gemini API key first"); return; }
+          geminiKey = k;
+          saveStorage();
+          $("aiConfigBox").classList.add("hidden");
+          renderAll();
+          showToast("Gemini AI Audio enabled!");
+        };
+        $("clearAiKeyBtn").onclick = () => {
+          geminiKey = "";
+          $("geminiKeyInput").value = "";
+          saveStorage();
+          $("aiConfigBox").classList.add("hidden");
+          renderAll();
+          showToast("Switched back to Built-In Voice");
+        };
+
+        // Shift & Language
+        document.querySelectorAll(".shift-btn").forEach((b) => {
+          b.onclick = () => { activeShift = b.dataset.shift; renderShiftButtons(); };
+        });
+        $("recHiBtn").onclick = () => { recLang = "hi-IN"; $("recHiBtn").classList.add("active"); $("recEnBtn").classList.remove("active"); };
+        $("recEnBtn").onclick = () => { recLang = "en-IN"; $("recEnBtn").classList.add("active"); $("recHiBtn").classList.remove("active"); };
+
+        // Voice Start / Stop
+        $("mainMicBtn").onclick = () => {
+          if (uiState === "Listening") finishVoiceCaptureManual();
+          else {
+            flowToken++;
+            consecutiveSilentRetries = 0;
+            startVoiceCapture("log");
+          }
+        };
+        $("finishSpeakBtn").onclick = () => finishVoiceCaptureManual();
+        $("cancelSpeakBtn").onclick = () => cancelFlow();
+
+        $("startGuidedBtn").onclick = () => startGuidedInterviewFromScratch(false);
+
+        // Clarifying manual fallbacks
+        $("clarifyMicBtn").onclick = () => {
+          flowToken++;
+          consecutiveSilentRetries = 0;
+          startVoiceCapture("clarify");
+        };
+        $("clarifyBackBtn").onclick = () => goBackOneStep();
+        $("clarifyManualBtn").onclick = () => openConfirmationCard();
+        $("clarifyCancelBtn").onclick = () => cancelFlow();
+
+        // Confirming controls
+        $("voiceConfirmBtn").onclick = () => {
+          flowToken++;
+          startVoiceCapture("confirm");
+        };
+        $("saveEntryBtn").onclick = () => saveConfirmedEntry();
+        $("cancelConfirmBtn").onclick = () => cancelFlow();
+
+        ["fShift","fMachine","fItem","fOutput","fReject","fRejectUnit","fScrap","fReason"].forEach((id) => {
+          $(id).addEventListener("input", updateCalcBar);
+          $(id).addEventListener("change", updateCalcBar);
+        });
+        document.querySelectorAll(".step-btn").forEach((b) => {
+          b.onclick = () => {
+            const input = $(b.dataset.step);
+            const delta = parseFloat(b.dataset.delta);
+            const next = Math.max(0, (parseFloat(input.value) || 0) + delta);
+            input.value = Number.isInteger(delta) ? Math.round(next) : next.toFixed(1);
+            updateCalcBar();
+          };
+        });
+
+        // No-Mic Tester
+        $("toggleTypeBoxBtn").onclick = () => $("noMicTester").classList.toggle("hidden");
+        $("parseTypedBtn").onclick = () => {
+          const txt = $("typedPhraseInput").value.trim();
+          if (!txt) return;
+          listenMode = "log";
+          processTranscriptText(txt);
+          $("typedPhraseInput").value = "";
+        };
+        $("sampleCompleteBtn").onclick = () => {
+          listenMode = "log";
+          processTranscriptText("Subah ki shift mein machine 2 par 200 jodi sole bane, 28 piece reject ho gaye kyunki pasting kharab thi, aur 4 kilo rubber waste gaya.");
+        };
+        $("samplePartialBtn").onclick = () => {
+          listenMode = "log";
+          processTranscriptText("Machine 2 par 200 jodi sole bane");
+        };
+        $("sampleNoiseBtn").onclick = () => {
+          listenMode = "log";
+          handleUnheardVoice("log");
+        };
+
+        // Offline Toggle
+        $("netBtn").onclick = () => {
+          simulatedOffline = !simulatedOffline;
+          renderHeaderStatus();
+          if (!simulatedOffline) syncPendingQueue();
+          else showToast("Offline mode ON — logs queue as Pending Sync");
+        };
+        window.addEventListener("online", () => { simulatedOffline = false; renderHeaderStatus(); syncPendingQueue(); });
+        window.addEventListener("offline", () => { simulatedOffline = true; renderHeaderStatus(); });
+
+        // Owner Voice Q&A, Brief, Rates, CSV, WhatsApp
+        $("ownerVoiceAskBtn").onclick = () => {
+          flowToken++;
+          startVoiceCapture("ownerAsk");
+        };
+        $("briefHiBtn").onclick = () => { briefLang = "hi"; $("briefHiBtn").classList.add("active"); $("briefEnBtn").classList.remove("active"); $("briefScript").textContent = buildOwnerBrief("hi"); };
+        $("briefEnBtn").onclick = () => { briefLang = "en"; $("briefEnBtn").classList.add("active"); $("briefHiBtn").classList.remove("active"); $("briefScript").textContent = buildOwnerBrief("en"); };
+        $("playBriefBtn").onclick = () => speakThen(buildOwnerBrief(briefLang), briefLang === "hi" ? "hi-IN" : "en-IN");
+
+        $("saveRatesBtn").onclick = () => {
+          rates.pairRate = Math.max(1, parseFloat($("ratePairInput").value) || 80);
+          rates.scrapRate = Math.max(1, parseFloat($("rateScrapInput").value) || 120);
+          saveStorage();
+          renderAll();
+          showToast("Cost rates updated");
+        };
+        $("clearAllLogsBtn").onclick = () => {
+          entries = [];
+          pendingQueue = [];
+          saveStorage();
+          renderAll();
+          showToast("All logs cleared");
+        };
+        $("exportCsvBtn").onclick = () => {
+          if (entries.length === 0) { showToast("No entries to export yet"); return; }
+          const header = ["Time","Shift","Machine","Item","Output_Jodi","Reject_Qty","Reject_Unit","Reject_Pct","Reason","Scrap_Kg","Est_Loss_INR"];
+          const rows = entries.map((e) => {
+            const m = calcMetrics(e);
+            return [e.timestamp, e.shift, e.machine, e.item, m.output, m.rejQty, e.rejectUnit, m.rejectPct.toFixed(1)+"%", `"${e.defectReason}"`, m.scrap, m.loss].join(",");
+          });
+          const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = "bolfactory-report.csv"; a.click();
+          URL.revokeObjectURL(url);
+        };
+        $("whatsappBtn").onclick = () => {
+          const msg = `*BolFactory Daily Report*\n${buildOwnerBrief(briefLang)}`;
+          window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+        };
+      }
+
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
